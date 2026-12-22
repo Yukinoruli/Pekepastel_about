@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+    <!-- ▼ Google Fonts（Stick）の読み込み ▼ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Stick&display=swap" rel="stylesheet">
+
+<!-- ▼ ページ全体のすべての文字に「Stick」を強制適用する設定 ▼ -->
+<style>
+  * {
+    font-family: 'Stick', sans-serif !important;
+  }
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>×ぱすてる</title>
+
+  <!-- ▼ Google Fonts（Stick）の読み込み ▼ -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+
+  <style>
+    /* 全体の文字を「Stick」に統一 */
+    * {
+      font-family: 'Stick', sans-serif !important;
+    }
+
+    /* メニューで使用するカラー変数 */
+    :root {
+      --bg-color: #e8e8ff;       /* 淡いブルー */
+      --accent-pink: #fcaec6;    /* パステルピンク */
+      --text-ruli: #a1a1c8;      /* ブルーグレー */
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-color);
+      color: var(--text-ruli);
+      min-height: 100vh;
+    }
+
+    /* ▼ ハンバーガーメニューの仕組み ▼ */
+    .menu-checkbox {
+      display: none; /* チェックボックス自体は画面から隠す */
+    }
+
+    /* 三本線ボタンの配置とサイズ */
+    .menu-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      cursor: pointer;
+      z-index: 100;
+      padding: 5px;
+      box-sizing: border-box;
+    }
+
+    /* 三本線それぞれの棒のスタイル */
+    .menu-btn span {
+      display: block;
+      width: 100%;
+      height: 3px;
+      background-color: var(--text-ruli);
+      border-radius: 2px;
+      transition: all 0.3s ease;
+    }
+
+    /* 【開閉連動】ボタンがクリックされた（チェックが入った）ら「×」に変形 */
+    .menu-checkbox:checked ~ .menu-btn span:nth-child(1) {
+      transform: translateY(10px) rotate(45deg);
+    }
+    .menu-checkbox:checked ~ .menu-btn span:nth-child(2) {
+      opacity: 0;
+    }
+    .menu-checkbox:checked ~ .menu-btn span:nth-child(3) {
+      transform: translateY(-10px) rotate(-45deg);
+    }
+
+    /* 開くメニュー画面のベースデザイン */
+    .menu-content {
+      position: fixed;
+      top: 0;
+      right: -140%; /* 最初は画面の右外側に隠しておく */
+      width: 85%;
+      max-width: 340px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: -5px 0 25px rgba(132, 168, 205, 0.15);
+      z-index: 90;
+      transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+
+      /* 配置の設定 */
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      padding: 70px 0 0 130px;
+      gap: 20px;
+      box-sizing: border-box;
+
+      /* 〜〜 縦に「〜〜」とうねる特殊な切り抜きパス */
+      clip-path: path("M 340 0 L 110 0 C 70 80, 20 120, 95 200 C 170 280, 30 360, 90 480 C 150 600, 20 680, 100 780 C 180 880, 40 920, 80 1000 L 340 1000 Z");
+    }
+
+    /* 【開閉連動】チェックが入ったらメニューをスライドして画面内に表示 */
+    .menu-checkbox:checked ~ .menu-content {
+      right: 0;
+    }
+
+    /* メニュー内のリンク文字の装飾 */
+    .menu-content a {
+      color: var(--text-ruli);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      transition: all 0.3s;
+      position: relative;
+      padding: 5px 0;
+      white-space: nowrap; /* 文字を絶対に折り返さない設定 */
+    }
+
+    /* ホバーした時に文字の左側に小さな「×」が出る演出の初期状態 */
+    .menu-content a::before {
+      content: "×";
+      position: absolute;
+      left: -18px;
+      opacity: 0;
+      transition: all 0.3s;
+      color: var(--accent-pink);
+    }
+
+    /* マウスを乗せた（ホバーした）ときのアニメーション */
+    .menu-content a:hover {
+      color: var(--accent-pink);
+      transform: translateX(5px);
+    }
+
+    .menu-content a:hover::before {
+      opacity: 1; /* 「×」を表示 */
+    }
+
+    /* ▼ タッチ＆ダブルタップの「×」落下アニメーション ▼ */
+    @keyframes koronCross {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.85) rotate(-10deg); }
+      100% { opacity: 0; transform: translate(-50%, 85px) scale(0.95) rotate(75deg); }
+    }
+    .click-cross {
+      position: fixed;
+      color: #ffffff;
+      font-size: 42px;
+      font-weight: bold;
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+      z-index: 9999;
+      text-shadow: 0 2px 10px rgba(208, 188, 255, 0.9);
+      animation: koronCross 0.95s ease-out forwards;
+    }
+
+    @keyframes fallConfetti {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.8); }
+      100% { opacity: 0; transform: translate(var(--spread-x), 130px) rotate(220deg) scale(0.9); }
+    }
+    .confetti-item {
+      position: fixed;
+      font-weight: bold;
+      pointer-events: none;
+      user-select: none;
+      z-index: 9999;
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+      animation: fallConfetti 1.1s ease-out forwards;
+    }
+  </style>
+
+<body>
+
+  <!-- ハンバーガーメニューの開閉コントロール（隠しチェックボックス） -->
+  <input type="checkbox" id="menu-toggle" class="menu-checkbox">
+
+  <!-- 三本線のボタン -->
+  <label for="menu-toggle" class="menu-btn">
+    <span></span>
+    <span></span>
+    <span></span>
+  </label>
+
+  <!-- 〜〜 スライドして現れるうねうねメニュー画面 -->
+  <nav class="menu-content">
+    <a href="https://yukinoruli.github.io/Pekepastel_home/">HOME</a>
+        <a href="#">ぺけぱすについて</a>
+      <a href="https://yukinoruli.github.io/Pekepastel_member/">メンバー紹介</a>
+      <a href="https://yukinoruli.github.io/Pekepastel_tell/">お知らせ</a>
+      <a href="https://yukinoruli.github.io/Pekepastel_TL/">タイムライン</a>
+      <a href="https://yukinoruli.github.io/Pekepastel_answer/">Q&A</a>
+      <a href="https://yukinoruli.github.io/Pekepastel_guideline/">ガイドライン</a>
+    <!-- ★メニュー項目を増やすときは下の行をコピーして足せます -->
+    <!-- <a href="ここにURL">メンバー紹介</a> -->
+  </nav>
+
+  <!-- 左上の「× × ×」ロゴ（サイズ50pxもスクショ通りに反映してあります！） -->
+  <a style="position: fixed; top: 20px; left: 25px; font-size: 50px; font-weight: bold; color: #D0BCFF; line-height: 1.2; text-decoration: none; z-index: 10;">
+    ×<br>×<br>×
+  </a>
+<!-- ここから装飾-->
+    <!-- ▼ ここから下を </body> のすぐ上に追加してください ▼ -->
+
+<!-- 左上の「× × ×」ロゴ -->
+<div style="position: fixed; top: 20px; left: 25px; font-size: 50px; font-weight: bold; color: #D0BCFF; line-height: 1.2; z-index: 10;">
+  ×<br>×<br>×
+</div>
+
+
+<!-- ▲ ここまで ▲ -->
+ 
+
+<!-- ▼ 背景装飾：ページのその場所に固定される2つの白い輪っか ▼ -->
+<style>
+  @keyframes expandRing1 {
+    0% {
+      transform: scale(0);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0.85;
+    }
+  }
+  @keyframes expandRing2 {
+    0% {
+      transform: scale(0);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+  }
+</style>
+
+<!-- ★ここを変更：fixed → absolute にしました！ -->
+<div style="position: absolute; top: 140px; right: -40px; width: 320px; height: 320px; pointer-events: none; z-index: -1; overflow: hidden;">
+ <!-- 1つ目の白い輪っか（○） -->
+  <div style="
+    position: absolute;
+    top: 0;
+    right: -0;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background-color: transparent;
+    box-sizing: border-box;
+    animation: expandRing1 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  "></div>
+
+  <!-- 2つ目の白い輪っか（○：少し斜め下にズラして重ねる） -->
+  <div style="
+    position: absolute;
+    top: 70px;
+    right: 0px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background-color: transparent;
+    box-sizing: border-box;
+    transform: scale(0);
+    animation: expandRing2 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+  "></div>
+
+</div>
+  
+<!-- ▼ 背景装飾：ふんわり発光してきらめく星（✦・✧）7個セット ▼ -->
+<style>
+  @keyframes twinkleStar {
+    0%, 100% { opacity: 0.2; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+</style>
+
+<!-- 1. 左上（大きめ・白） -->
+<div style="position: absolute; top: 85px; left: 80px; color: #ffffff; font-size: 24px; text-shadow: 0 0 8px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 3.2s infinite ease-in-out;">✦</div>
+
+<!-- 2. 左上（小さめ・白） -->
+<div style="position: absolute; top: 130px; left: 110px; color: #ffffff; font-size: 13px; text-shadow: 0 0 6px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 2.6s infinite ease-in-out 0.8s;">✧</div>
+
+<!-- 3. 右上・ハンバーガーメニューの下あたり（中くらい・ラベンダー） -->
+<div style="position: absolute; top: 105px; left: 300px; color: #D0BCFF; font-size: 20px; text-shadow: 0 0 8px rgba(208,188,255,0.9); pointer-events: none; z-index: -1; animation: twinkleStar 3.6s infinite ease-in-out 0.4s;">✦</div>
+
+<!-- 4. イラストの右下あたり（大きめ・白） -->
+<div style="position: absolute; top: 290px; left: 315px; color: #ffffff; font-size: 26px; text-shadow: 0 0 10px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 4.0s infinite ease-in-out 1.2s;">✦</div>
+
+<!-- 5. イラストの左下あたり（小さめ・白） -->
+<div style="position: absolute; top: 270px; left: 60px; color: #ffffff; font-size: 14px; text-shadow: 0 0 6px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 2.8s infinite ease-in-out 1.5s;">✧</div>
+
+<!-- 6. キャッチコピーの左下（中くらい・ラベンダー） -->
+<div style="position: absolute; top: 430px; left: 45px; color: #D0BCFF; font-size: 22px; text-shadow: 0 0 8px rgba(208,188,255,0.9); pointer-events: none; z-index: -1; animation: twinkleStar 3.4s infinite ease-in-out 0.6s;">✦</div>
+
+<!-- 7. キャッチコピーの右下（小さめ・白） -->
+<div style="position: absolute; top: 465px; left: 290px; color: #ffffff; font-size: 15px; text-shadow: 0 0 6px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 3.0s infinite ease-in-out 1.8s;">✧</div>
+  
+<!-- 1'. 右上（大きめ・白） -->
+<div style="position: absolute; top: 150px; right: 75px; color: #ffffff; font-size: 24px; text-shadow: 0 0 8px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 3.3s infinite ease-in-out 0.3s;">✦</div>
+
+<!-- 2'. 右上（小さめ・白） -->
+<div style="position: absolute; top: 195px; right: 105px; color: #ffffff; font-size: 13px; text-shadow: 0 0 6px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 2.7s infinite ease-in-out 1.1s;">✧</div>
+
+<!-- 3'. 右真ん中・イラストの横あたり（中くらい・ラベンダー） -->
+<div style="position: absolute; top: 240px; right: 40px; color: #D0BCFF; font-size: 20px; text-shadow: 0 0 8px rgba(208,188,255,0.9); pointer-events: none; z-index: -1; animation: twinkleStar 3.7s infinite ease-in-out 0.7s;">✦</div>
+
+<!-- 4'. キャッチコピーの右下（大きめ・白） -->
+<div style="position: absolute; top: 490px; right: 65px; color: #ffffff; font-size: 26px; text-shadow: 0 0 10px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 4.1s infinite ease-in-out 1.4s;">✦</div>
+
+<!-- 5'. キャッチコピーのさらに下・右寄り（小さめ・白） -->
+<div style="position: absolute; top: 530px; right: 110px; color: #ffffff; font-size: 14px; text-shadow: 0 0 6px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 2.9s infinite ease-in-out 1.7s;">✧</div>
+
+<!-- 6'. 下のほう・真ん中より少し右（中くらい・ラベンダー） -->
+<div style="position: absolute; top: 580px; right: 140px; color: #D0BCFF; font-size: 22px; text-shadow: 0 0 8px rgba(208,188,255,0.9); pointer-events: none; z-index: -1; animation: twinkleStar 3.5s infinite ease-in-out 0.9s;">✦</div>
+
+<!-- 7'. 下のほう・左寄り（小さめ・白） -->
+<div style="position: absolute; top: 560px; left: 95px; color: #ffffff; font-size: 15px; text-shadow: 0 0 6px #ffffff; pointer-events: none; z-index: -1; animation: twinkleStar 3.1s infinite ease-in-out 2.0s;">✧</div>
+  <!-- ======================================================== -->
+  <!-- ★ ここから下に「ぺけぱすについて」などのページ中身を入れます ★ -->
+  <!-- ▼ スクロール連動ふわっと表示用の設定 ▼ -->
+<!-- ▼ 動きがハッキリ分かる！スクロール連動アニメーション設定 ▼ -->
+<style>
+  .fade-up-card {
+    opacity: 0;
+    transform: translateY(80px) scale(0.95);
+    transition: opacity 0.9s ease-out, transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .fade-up-card.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+</style>
+
+
+<!-- ▼ ここから「ぺけぱすについて」の中身 ▼ -->
+<div style="max-width: 600px; margin: 0 auto; padding: 110px 25px 60px; position: relative; z-index: 5;">
+
+  <!-- ページタイトル（ここは最初から表示） -->
+  <div style="text-align: center; margin-bottom: 40px;">
+    <div style="font-size: 12px; letter-spacing: 0.25em; color: #D0BCFF; margin-bottom: 6px;">
+      ABOUT US
+    </div>
+    <h1 style="
+      display: inline-block;
+      font-size: 24px;
+      color: #a1a1c8;
+      margin: 0;
+      padding: 0 16px 8px;
+      border-bottom: 2px solid #D0BCFF;
+      letter-spacing: 0.08em;
+    ">
+      <span style="color: #D0BCFF;">×</span> ぺけぱすについて
+    </h1>
+  </div>
+
+  <!-- 1. コンセプト・紹介文カード（ふわっと出る！） -->
+  <div class="fade-up-card" style="
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 28px;
+    box-shadow: 0 6px 20px rgba(161, 161, 200, 0.15);
+    line-height: 1.9;
+  ">
+    <h2 style="font-size: 17px; color: #D0BCFF; margin-top: 0; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      <span>✦</span> コンセプト
+    </h2>
+    <p style="margin: 0; font-size: 14px; color: #a1a1c8;">
+      _グループに関わる全ての人が輝けるグループへ_をモットーに活動する、配信グループの<strong style="color: #8b8bb5;">
+<ruby>×ぱすてる<rt style="color: #bcbfde; font-size: 7px;">ぺけぱすてる</rt></ruby>
+</strong>です！<br><br>
+      2月1日に設立し、ZEROや一輝生、スタッフと一緒に、全員が楽しめるよう日々活動中です！<br><br>是非推していってください！
+      
+    </p>
+  </div>
+
+  <!-- 2. 主な活動内容カード（画面に入ったら下からふわっと出る！） -->
+  <div class="fade-up-card" style="
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 28px;
+    box-shadow: 0 6px 20px rgba(161, 161, 200, 0.15);
+    line-height: 1.9;
+  ">
+    <h2 style="font-size: 17px; color: #D0BCFF; margin-top: 0; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+      <span>✦</span> 主な活動内容
+    </h2>
+
+    <div style="display: flex; flex-direction: column; gap: 14px; font-size: 14px;">
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px;">
+        <span style="color: #D0BCFF;">×</span> <strong>配信</strong><br>
+        <span style="font-size: 12px; opacity: 0.9;">ぺけめんずがとにかくカオス！スタッフさんもたまにいるよ</span>
+      </div>
+
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px;">
+        <span style="color: #D0BCFF;">×</span> <strong>イラスト・創作制作</strong><br>
+        <span style="font-size: 12px; opacity: 0.9;">6人のスタッフさんによる神すぎるロゴや立ち絵！</span>
+      </div>
+
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px;">
+        <span style="color: #D0BCFF;">×</span> <strong>企画</strong><br>
+        <span style="font-size: 12px; opacity: 0.9;">2ヶ月に一回大きい企画、その間に小さい企画をたくさん挟んでいます！</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. グループ情報（画面に入ったら下からふわっと出る！） -->
+  <div class="fade-up-card" style="
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 6px 20px rgba(161, 161, 200, 0.15);
+    font-size: 13px;
+  ">
+    <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #D0BCFF;">
+      <span style="color: #D0BCFF;">グループ名</span>
+      <span><span style="background: linear-gradient(transparent 60%, #ffe0eb 60%);">×ぱすてる</span>
+</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #D0BCFF;">
+      <span style="color: #D0BCFF;">設立日</span>
+      <span>2月1日</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; padding: 10px 0;">
+      <span style="color: #D0BCFF;">カラーコード</span>
+      <span>#e5dfff</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; padding: 10px 0;">
+      <span style="color: #D0BCFF;">挨拶</span>
+      <span>pehoo!</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; padding: 10px 0;">
+      <span style="color: #D0BCFF;">終わり</span>
+      <span>ばいぺけ</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; padding: 10px 0;">
+      <span style="color: #D0BCFF;">メンバー</span>
+      <span>ぺけめんず</span>
+    </div>
+  </div>
+  <!-- 4. タグまとめカード（画面に入ったら下からポヨンと出る！） -->
+  <div class="fade-up-card" style="
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-top: 28px;
+    box-shadow: 0 6px 20px rgba(161, 161, 200, 0.15);
+    line-height: 1.9;
+  ">
+    <h2 style="font-size: 17px; color: #D0BCFF; margin-top: 0; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+      <span>✦</span> 公式タグまとめ
+    </h2>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+
+      <!-- うぇい -->
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <span style="font-size: 12px; color: #a1a1c8;">FA</span>
+        <span style="background-color: #ffffff; color: #D0BCFF; padding: 4px 12px; border-radius: 20px; border: 1px solid #D0BCFF; font-size: 13px;">
+          #ぺけぇ
+        </span>
+      </div>
+
+      <!-- うぇい -->
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <span style="font-size: 12px; color: #a1a1c8;">FM</span>
+        <span style="background-color: #ffffff; color: #D0BCFF; padding: 4px 12px; border-radius: 20px; border: 1px solid #D0BCFF; font-size: 13px;">
+          #✨✖️
+        </span>
+      </div>
+<!-- うぇい -->
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <span style="font-size: 12px; color: #a1a1c8;">FN</span>
+        <span style="background-color: #ffffff; color: #D0BCFF; padding: 4px 12px; border-radius: 20px; border: 1px solid #D0BCFF; font-size: 13px;">
+          #ぺけふぁみ
+        </span>
+      </div>
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <span style="font-size: 12px; color: #a1a1c8;">配信</span>
+        <span style="background-color: #ffffff; color: #b89cff; padding: 4px 12px; border-radius: 20px; border: 1px solid #b89cff; font-size: 13px;">
+          #ぺけぱすたーと
+        </span>
+      </div>
+      <!-- 配信感想タグ（必要なければこのブロックごと消してOK！） -->
+      <div style="background-color: #f4f4ff; padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <span style="font-size: 12px; color: #a1a1c8;">感想</span>
+        <span style="background-color: #ffffff; color: #b89cff; padding: 4px 12px; border-radius: 20px; border: 1px solid #b89cff; font-size: 13px;">
+          #ぺけぱすどうよ
+        </span>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ▼ 画面に映った瞬間を検知してふわっと浮かび上がらせるスクリプト ▼ -->
+<script>
+  const fadeCards = document.querySelectorAll('.fade-up-card');
+  const cardObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+      }
+    });
+  }, {
+    threshold: 0.15 /* カードの15%が画面に入ったらふわっと出現！ */
+  });
+
+  fadeCards.forEach(card => cardObserver.observe(card));
+</script>
+<!-- ▲ 「ぺけぱすについて」の中身ここまで ▲ -->
+
+  <!-- ======================================================== -->
+
+  <!-- タッチ＆ダブルタップの「×」落下スクリプト -->
+  <script>
+    let lastTapTime = 0;
+    document.addEventListener('pointerdown', function(e) {
+      const cross = document.createElement('span');
+      cross.textContent = '×';
+      cross.className = 'click-cross';
+      cross.style.left = e.clientX + 'px';
+      cross.style.top = e.clientY + 'px';
+      document.body.appendChild(cross);
+      setTimeout(() => cross.remove(), 950);
+
+      const now = Date.now();
+      if (now - lastTapTime < 300) {
+        const symbols = ['×', '✦', '✧'];
+        const colors = ['#ffffff', '#D0BCFF'];
+        for (let i = 0; i < 10; i++) {
+          const item = document.createElement('span');
+          item.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+          item.className = 'confetti-item';
+          item.style.color = colors[Math.floor(Math.random() * colors.length)];
+          item.style.fontSize = (Math.floor(Math.random() * 12) + 14) + 'px';
+          item.style.left = e.clientX + 'px';
+          item.style.top = e.clientY + 'px';
+          const spreadX = (Math.random() - 0.5) * 140;
+          item.style.setProperty('--spread-x', spreadX + 'px');
+          document.body.appendChild(item);
+          setTimeout(() => item.remove(), 1100);
+        }
+      }
+      lastTapTime = now;
+    });
+  </script>
+  
+</body>
+  <!-- ▼ 一番下のフッター（外枠なし・自作アイコン大きめ表示版） ▼ -->
+<footer style="
+  background-color: #9b9cbd;
+  color: #ffffff;
+  text-align: center;
+  padding: 45px 15px 35px;
+  margin-top: 60px;
+  position: relative;
+  z-index: 10;
+">
+
+  <!-- グループ名 -->
+  <div style="font-size: 26px; font-weight: bold; letter-spacing: 0.12em; margin-bottom: 4px;">
+    ×ぱすてる
+  </div>
+  <div style="font-size: 11px; letter-spacing: 0.25em; opacity: 0.85; margin-bottom: 30px;">
+    PEKE PASTEL
+  </div>
+
+  <!-- 4つのアイコンリンク（外枠なし・大きめサイズ） -->
+  <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 24px; margin-bottom: 32px;">
+
+    <!-- ★ 1. Misskey ★ -->
+    <a href="https://misskey-square.net/@Pekepastel" target="_blank" rel="noopener noreferrer" style="
+      display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #ffffff;
+    ">
+      <img src="https://i.postimg.cc/XYJ9GTGZ/wu-ti-2026nian12yue19ri-18-23-45.png
+" alt="Misskey" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 6px;">
+      <span style="font-size: 11px; letter-spacing: 0.05em; opacity: 0.9;">Misskey</span>
+    </a>
+
+    <!-- ★ 2. ZERO本部 ★ -->
+    <a href="https://kuku.lu/p118a46378" target="_blank" rel="noopener noreferrer" style="
+      display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #ffffff;
+    ">
+      <img src="https://i.postimg.cc/8CZ3B8tp/wu-ti-2026nian12yue19ri-18-23-45.png" alt="ZERO本部" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 6px;">
+      <span style="font-size: 11px; letter-spacing: 0.05em; opacity: 0.9;">ZERO本部</span>
+    </a>
+
+    <!-- ★ 3. 一輝生本部 ★ -->
+    <a href="https://kuku.lu/p11803b8e7" target="_blank" rel="noopener noreferrer" style="
+      display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #ffffff;
+    ">
+      <img src="https://i.postimg.cc/024LhqsR/wu-ti-2026nian12yue19ri-18-23-45.png" alt="一輝生本部" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 6px;">
+      <span style="font-size: 11px; letter-spacing: 0.05em; opacity: 0.9;">一輝生本部</span>
+    </a>
+
+    <!-- ★ 4. 配信部屋 ★ -->
+    <a href="https://kuku.lu/p168f2b96d" target="_blank" rel="noopener noreferrer" style="
+      display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #ffffff;
+    ">
+      <img src="https://i.postimg.cc/NjfZyfkj/wu-ti-2026nian12yue19ri-18-23-45-1.png" alt="配信部屋" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 6px;">
+      <span style="font-size: 11px; letter-spacing: 0.05em; opacity: 0.9;">配信部屋</span>
+    </a>
+
+  </div>
+
+  <!-- 一番下のコピーライト -->
+  <div style="font-size: 11px; opacity: 0.75; letter-spacing: 0.08em;">
+    © ×ぱすてる
+  </div>
+
+</footer>
+<!-- ▲ フッターここまで ▲ -->
+
+</html>
